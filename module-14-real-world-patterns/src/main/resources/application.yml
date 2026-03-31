@@ -1,0 +1,76 @@
+# =============================================================
+# Module 14 - Real-World Patterns Application Configuration
+# =============================================================
+
+spring:
+  application:
+    name: module-14-real-world-patterns
+
+  # ----- Kafka Configuration -----
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    # Producer configuration
+    producer:
+      # String serializer for both key and value (we use JSON strings)
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Wait for all replicas to acknowledge (strongest durability)
+      acks: all
+      # Enable idempotent producer (prevents duplicates from retries)
+      properties:
+        enable.idempotence: true
+
+    # Consumer configuration
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Start from the beginning when no committed offset exists
+      auto-offset-reset: earliest
+      # Disable auto-commit (we commit manually for exactly-once patterns)
+      enable-auto-commit: false
+
+  # ----- H2 Database Configuration (for Outbox Pattern) -----
+  datasource:
+    # In-memory H2 database (data is lost on restart)
+    # In production, use PostgreSQL/MySQL with persistent storage
+    url: jdbc:h2:mem:outboxdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  # JPA / Hibernate configuration
+  jpa:
+    hibernate:
+      # Auto-create tables from JPA entities (dev only!)
+      # In production, use Flyway or Liquibase for schema management
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # H2 Console (web-based database viewer)
+  # Access at: http://localhost:8080/h2-console
+  # JDBC URL: jdbc:h2:mem:outboxdb
+  # Username: sa, Password: (empty)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+# ----- Server Configuration -----
+server:
+  port: 8080
+
+# ----- Logging Configuration -----
+logging:
+  level:
+    # Show our application logs at INFO level
+    com.kafka.patterns: INFO
+    # Show Kafka client logs at WARN to reduce noise
+    org.apache.kafka: WARN
+    # Show Spring Kafka logs at INFO
+    org.springframework.kafka: INFO
+    # Show SQL statements (useful for understanding the outbox pattern)
+    org.hibernate.SQL: DEBUG

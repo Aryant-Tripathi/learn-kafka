@@ -1,0 +1,117 @@
+# =============================================================================
+# Module 02 - Producers Deep Dive: Application Configuration
+# =============================================================================
+# This file configures Spring Kafka producer settings for educational purposes.
+# Each property is documented with its purpose, default value, and trade-offs.
+# =============================================================================
+
+server:
+  port: 8082  # Different port from module-01 to avoid conflicts
+
+spring:
+  application:
+    name: module-02-producers
+
+  kafka:
+    # -------------------------------------------------------------------------
+    # Bootstrap Servers
+    # -------------------------------------------------------------------------
+    # Comma-separated list of broker addresses for initial cluster connection.
+    # The producer only needs a few brokers to discover the full cluster.
+    # Best practice: list at least 2-3 brokers for fault tolerance.
+    bootstrap-servers: localhost:9092
+
+    # -------------------------------------------------------------------------
+    # Producer Configuration
+    # -------------------------------------------------------------------------
+    producer:
+
+      # -- Serialization --
+      # How keys and values are converted to bytes before sending.
+      # StringSerializer: converts String to UTF-8 bytes (most common).
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # -- Acknowledgments --
+      # Controls durability guarantees.
+      # "0"   = fire and forget (no ack, highest throughput, risk of data loss)
+      # "1"   = leader ack only (good balance of speed and durability)
+      # "all" = all ISR replicas must ack (strongest durability, required for idempotence)
+      acks: all
+
+      # -- Retries --
+      # Number of times the producer retries a failed send.
+      # With idempotence enabled, this is effectively MAX_INT.
+      # Non-retriable errors (e.g., SerializationException) are never retried.
+      retries: 3
+
+      # -- Batch Size --
+      # Maximum size (in bytes) of a single batch per partition.
+      # Larger batches = higher throughput but more memory usage.
+      # Default: 16384 (16KB). For high throughput, try 32768-65536.
+      batch-size: 16384
+
+      # -- Compression --
+      # Compression algorithm applied per batch.
+      # Options: none, gzip, snappy, lz4, zstd
+      # "snappy" is a good general-purpose choice (fast, decent ratio).
+      # "zstd" offers the best ratio with good speed (Kafka 2.1+).
+      compression-type: snappy
+
+      # -- Buffer Memory --
+      # Total memory (bytes) the producer can use for batching across ALL partitions.
+      # If this is exhausted, send() will block for up to max.block.ms.
+      # Default: 33554432 (32MB).
+      buffer-memory: 33554432
+
+      # -- Additional Properties --
+      # These are passed directly to the Kafka producer client.
+      properties:
+        # How long to wait for more records before sending a partially-full batch.
+        # 0 = send immediately (lowest latency).
+        # Higher values improve batching efficiency (higher throughput).
+        # Trade-off: adds latency equal to linger.ms in the worst case.
+        linger.ms: 5
+
+        # Total time allowed for a message to be sent (including retries).
+        # If this is exceeded, the send fails with TimeoutException.
+        # Must be >= linger.ms + retry.backoff.ms * retries + request.timeout.ms
+        delivery.timeout.ms: 120000
+
+        # Time to wait between retry attempts.
+        # Default: 100ms. Increase for brokers under heavy load.
+        retry.backoff.ms: 100
+
+        # Enable idempotent producer to prevent duplicates on retries.
+        # Requires: acks=all, retries>0, max.in.flight.requests.per.connection<=5
+        # Default: true (since Kafka 3.0)
+        enable.idempotence: true
+
+        # Maximum unacknowledged requests per broker connection.
+        # With idempotence, up to 5 is safe for ordering.
+        # Without idempotence, set to 1 for strict ordering.
+        max.in.flight.requests.per.connection: 5
+
+        # Maximum time send() will block when buffer is full or metadata unavailable.
+        # Default: 60000 (60 seconds).
+        max.block.ms: 60000
+
+        # Maximum size of a single request (all batches combined).
+        # Default: 1048576 (1MB). Increase if sending large messages.
+        max.request.size: 1048576
+
+        # Client ID for broker-side logging and quotas.
+        client.id: module-02-producer
+
+# =============================================================================
+# Custom Application Properties
+# =============================================================================
+# These are application-level properties, NOT native Kafka properties.
+# They are used by our custom beans for topic names, etc.
+# =============================================================================
+app:
+  kafka:
+    topics:
+      basic: "module02-basic-topic"
+      json: "module02-json-topic"
+      partitioned: "module02-partitioned-topic"

@@ -1,0 +1,50 @@
+{
+  "type": "record",
+  "name": "UserEvent",
+  "namespace": "com.kafka.schema.avro",
+  "doc": "Represents a user action event in the system. This schema is designed for evolution: all optional fields use union types with null defaults, making it safe to add new fields over time.",
+  "fields": [
+    {
+      "name": "userId",
+      "type": "string",
+      "doc": "Unique identifier for the user (required). Used as the message key for partition affinity."
+    },
+    {
+      "name": "eventType",
+      "type": "string",
+      "doc": "Type of event: CLICK, VIEW, PURCHASE, or LOGOUT (required)."
+    },
+    {
+      "name": "timestamp",
+      "type": "long",
+      "doc": "Event timestamp in milliseconds since Unix epoch (required)."
+    },
+    {
+      "name": "metadata",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Optional metadata string for additional event context (e.g., page URL, device info)."
+    },
+    {
+      "name": "amount",
+      "type": ["null", "double"],
+      "default": null,
+      "doc": "Purchase amount in USD. Only populated for PURCHASE events."
+    },
+    {
+      "name": "tags",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": [],
+      "doc": "Tags associated with the event for categorization and filtering."
+    },
+    {
+      "name": "version",
+      "type": "int",
+      "default": 1,
+      "doc": "Schema version tracker. Defaults to 1. Useful for identifying which version of the schema produced this record."
+    }
+  ]
+}

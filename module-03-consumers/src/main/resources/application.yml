@@ -1,0 +1,139 @@
+# =============================================================================
+# Module 03 - Consumers & Consumer Groups
+# =============================================================================
+# This configuration demonstrates all major consumer-related settings.
+# Each property is annotated to explain its purpose and impact.
+# =============================================================================
+
+server:
+  port: 8083  # Unique port for this module (avoids conflicts with other modules)
+
+spring:
+  application:
+    name: module-03-consumers
+
+  kafka:
+    # -------------------------------------------------------------------------
+    # Bootstrap Servers
+    # -------------------------------------------------------------------------
+    # The initial list of brokers the consumer contacts to discover the full
+    # cluster. You only need a subset; the consumer will discover the rest.
+    bootstrap-servers: localhost:9092
+
+    # -------------------------------------------------------------------------
+    # Consumer-Specific Configuration
+    # -------------------------------------------------------------------------
+    consumer:
+      # -- Deserialization --
+      # How to convert the raw bytes from Kafka back into Java objects.
+      # StringDeserializer is the simplest; JsonDeserializer is used for POJOs.
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # -- Consumer Group --
+      # Consumers with the same group.id form a consumer group.
+      # Kafka distributes partitions among consumers in the same group.
+      group-id: module-03-default-group
+
+      # -- Auto Offset Reset --
+      # What to do when there is no committed offset for a partition:
+      #   earliest = start from the beginning of the partition
+      #   latest   = start from the end (only new messages)
+      #   none     = throw an exception if no offset is found
+      auto-offset-reset: earliest
+
+      # -- Auto Commit --
+      # When true, offsets are committed automatically at a fixed interval.
+      # This is simple but risks at-most-once delivery (data loss on crash).
+      # Set to false for manual commit (at-least-once or exactly-once).
+      enable-auto-commit: false
+
+      # -- Auto Commit Interval (only relevant if enable-auto-commit=true) --
+      # How frequently (ms) auto-committed offsets are flushed to Kafka.
+      # auto-commit-interval: 5000
+
+      # -- Fetch Tuning --
+      # fetch-min-size: Minimum bytes the broker should return per fetch.
+      #   Higher = more batching, higher throughput, more latency.
+      fetch-min-size: 1             # 1 byte = return immediately if any data
+
+      # fetch-max-wait: Maximum time (ms) broker waits if fetch-min-size not met.
+      fetch-max-wait: 500           # Wait up to 500ms to accumulate data
+
+      # max-poll-records: Max records returned in a single poll() call.
+      #   Lower = more predictable processing time, less risk of rebalance.
+      max-poll-records: 100
+
+      # -- Session & Heartbeat --
+      # session.timeout.ms: If the broker doesn't receive a heartbeat within
+      #   this window, the consumer is considered dead and a rebalance triggers.
+      # heartbeat.interval.ms: How often the consumer sends heartbeats.
+      #   Rule of thumb: heartbeat = session.timeout / 3
+      properties:
+        session.timeout.ms: 45000
+        heartbeat.interval.ms: 15000
+
+        # max.poll.interval.ms: Maximum time between two poll() calls.
+        #   If processing takes longer than this, the consumer is evicted.
+        #   Increase for slow processing; decrease for faster failure detection.
+        max.poll.interval.ms: 300000  # 5 minutes
+
+        # max.partition.fetch.bytes: Max bytes fetched per partition per request.
+        max.partition.fetch.bytes: 1048576  # 1 MB
+
+        # -- Partition Assignment Strategy --
+        # Controls how partitions are distributed among consumers in a group.
+        # Options:
+        #   RangeAssignor           - assigns contiguous partition ranges per topic
+        #   RoundRobinAssignor      - distributes partitions round-robin across consumers
+        #   StickyAssignor          - minimizes partition movement during rebalancing
+        #   CooperativeStickyAssignor - incremental rebalancing (no stop-the-world)
+        partition.assignment.strategy: org.apache.kafka.clients.consumer.CooperativeStickyAssignor
+
+        # -- Isolation Level (for transactional producers) --
+        # read_committed  = only read messages from committed transactions
+        # read_uncommitted = read all messages (default)
+        isolation.level: read_committed
+
+    # -------------------------------------------------------------------------
+    # Listener Configuration (Spring Kafka specific)
+    # -------------------------------------------------------------------------
+    listener:
+      # Acknowledgement mode for manual offset commit.
+      # MANUAL       = call Acknowledgment.acknowledge() per record
+      # MANUAL_IMMEDIATE = commit immediately when acknowledge() is called
+      # RECORD       = commit after each record is processed
+      # BATCH        = commit after all records in poll() are processed
+      # TIME         = commit at a fixed interval
+      # COUNT        = commit after a fixed number of records
+      ack-mode: manual_immediate
+
+      # Concurrency: number of consumer threads per listener container.
+      # Each thread runs its own consumer instance within the same group.
+      # Should not exceed the number of partitions on the topic.
+      concurrency: 3
+
+      # Type: SINGLE processes one record at a time; BATCH processes all records from poll()
+      type: single
+
+      # Missing topic fatal: if true, the application fails to start when a topic doesn't exist.
+      missing-topics-fatal: false
+
+# =============================================================================
+# Custom Application Properties
+# =============================================================================
+app:
+  kafka:
+    topics:
+      basic: module03-basic-topic
+      batch: module03-batch-topic
+      manual: module03-manual-topic
+      group-demo: module03-group-demo-topic
+      dlt: module03-dlt-topic           # Dead Letter Topic
+      retry: module03-retry-topic
+    consumer-groups:
+      basic: module03-basic-group
+      batch: module03-batch-group
+      manual: module03-manual-group
+      group-a: module03-group-a
+      group-b: module03-group-b

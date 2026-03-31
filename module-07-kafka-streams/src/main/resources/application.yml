@@ -1,0 +1,26 @@
+# Kafka Streams Module Configuration
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    streams:
+      application-id: kafka-streams-app
+      properties:
+        # Default Serdes for key and value (can be overridden per-operation)
+        default.key.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+        default.value.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
+        # Local state directory (RocksDB files stored here)
+        state.dir: /tmp/kafka-streams
+        # Number of stream threads (max useful = number of input partitions)
+        num.stream.threads: 1
+        # Processing guarantee: at_least_once (default) or exactly_once_v2
+        processing.guarantee: at_least_once
+
+# Web server port (used for interactive queries REST API)
+server:
+  port: 8080
+
+# Logging
+logging:
+  level:
+    com.kafka.streams: DEBUG
+    org.apache.kafka.streams: WARN

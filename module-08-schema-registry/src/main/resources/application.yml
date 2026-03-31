@@ -1,0 +1,20 @@
+# Schema Registry Module Configuration
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: schema-registry-consumer-group
+      auto-offset-reset: earliest
+    # Schema Registry URL (used by Avro serializers when configured)
+    # properties:
+    #   schema.registry.url: http://localhost:8081
+
+# Web server port
+server:
+  port: 8080
+
+# Logging
+logging:
+  level:
+    com.kafka.schema: DEBUG
+    org.apache.kafka: WARN

@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: module-05-advanced-producers
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    # -------------------------------------------------------
+    # Default producer configuration (idempotent, non-transactional)
+    # Used by IdempotentProducer and HeaderProducer
+    # -------------------------------------------------------
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # Enable idempotent producer: assigns PID + sequence numbers
+      # Automatically sets acks=all and retries=Integer.MAX_VALUE
+      properties:
+        enable.idempotence: true
+
+        # Max unacknowledged requests per connection.
+        # Must be <= 5 with idempotence enabled.
+        # Higher values = better throughput via pipelining.
+        max.in.flight.requests.per.connection: 5
+
+        # --- Batching & Performance ---
+        # Max batch size per partition (bytes). Default: 16384 (16 KB)
+        batch.size: 32768
+
+        # Wait up to 20ms for more records before sending a batch.
+        # 0 = send immediately (lowest latency, worst throughput).
+        linger.ms: 20
+
+        # Compression algorithm applied per batch.
+        # Options: none, gzip, snappy, lz4, zstd
+        compression.type: lz4
+
+        # Total memory for buffering unsent records (bytes). Default: 32 MB
+        buffer.memory: 67108864
+
+        # --- Retry & Timeout ---
+        # Total time from send() to success or failure. Default: 120000 (2 min)
+        delivery.timeout.ms: 120000
+
+        # Time to wait for a broker response. Default: 30000 (30 sec)
+        request.timeout.ms: 30000
+
+        # Wait between retries. Default: 100ms
+        retry.backoff.ms: 100
+
+    # -------------------------------------------------------
+    # Consumer defaults (used if consuming in this module)
+    # -------------------------------------------------------
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      auto-offset-reset: earliest
+      properties:
+        # Only read committed transactional messages
+        isolation.level: read_committed
+
+server:
+  port: 8085
+
+# -------------------------------------------------------
+# Custom properties for our transactional producer config
+# -------------------------------------------------------
+kafka:
+  transactional:
+    id-prefix: txn-producer-
+    topics:
+      orders: orders-topic
+      notifications: notifications-topic
+      headers-demo: headers-demo-topic
+      idempotent-demo: idempotent-demo-topic

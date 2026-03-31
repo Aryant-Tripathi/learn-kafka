@@ -1,0 +1,90 @@
+# =============================================================================
+# Module 12 - Share Consumers (KIP-932)
+# =============================================================================
+# This module demonstrates Kafka Share Groups -- a new consumer group type
+# introduced in KIP-932 that brings queue semantics to Kafka.
+#
+# Share groups allow multiple consumers to read from the SAME partition,
+# with per-record acknowledgment and built-in redelivery on failure.
+#
+# IMPORTANT: Share groups require Apache Kafka 4.0+ with share groups enabled
+# on the broker (group.share.enable=true).
+# =============================================================================
+
+server:
+  port: 8092  # Unique port for this module (avoids conflicts with other modules)
+
+spring:
+  application:
+    name: module-12-share-consumers
+
+  kafka:
+    # -------------------------------------------------------------------------
+    # Bootstrap Servers
+    # -------------------------------------------------------------------------
+    # Connection to the Kafka cluster. Must be Kafka 4.0+ with share groups
+    # enabled on the broker side.
+    bootstrap-servers: localhost:9092
+
+    # -------------------------------------------------------------------------
+    # Producer Configuration
+    # -------------------------------------------------------------------------
+    # We use the standard Spring Kafka producer to send tasks to the topic.
+    # The producer is a NORMAL Kafka producer -- share groups only affect
+    # the consumer side.
+    producer:
+      # Key serializer: we use the task ID as the key (String)
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # Value serializer: we serialize Task objects as JSON
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+      # Acks: wait for all replicas to acknowledge (strongest durability)
+      acks: all
+
+      properties:
+        # Enable idempotent producer to avoid duplicate sends on retries
+        enable.idempotence: true
+
+    # -------------------------------------------------------------------------
+    # NOTE: We do NOT configure spring.kafka.consumer here!
+    # -------------------------------------------------------------------------
+    # Spring Kafka's consumer auto-configuration creates a KafkaConsumer
+    # (traditional consumer group). Share consumers use KafkaShareConsumer,
+    # which is a completely different class.
+    #
+    # We configure share consumers manually in ShareConsumerConfig.java
+    # using raw Kafka client properties.
+    # -------------------------------------------------------------------------
+
+# =============================================================================
+# Custom Application Properties
+# =============================================================================
+app:
+  kafka:
+    topics:
+      # The topic used for task distribution via share groups.
+      # All share consumers subscribe to this topic.
+      tasks: module12-task-queue
+
+    share-group:
+      # The share group ID. All consumers with this ID form a share group.
+      # Records from the topic are distributed among them (not broadcast).
+      group-id: module12-task-workers
+
+      # How long (ms) the broker holds an acquisition lock on a record
+      # before timing out and returning it to Available state.
+      # Set this LONGER than your worst-case processing time.
+      # Default: 30000 (30 seconds)
+      record-lock-duration-ms: 30000
+
+      # Maximum number of times a record can be delivered before the broker
+      # archives it (moves it to Archived state permanently).
+      # After this many delivery attempts, the record is "given up on."
+      # Default: 5
+      max-delivery-count: 5
+
+      # Number of share consumer threads to start in this application.
+      # Each thread creates its own KafkaShareConsumer instance, all
+      # joining the same share group. More threads = more parallelism.
+      consumer-count: 3

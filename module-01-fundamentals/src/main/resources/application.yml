@@ -1,0 +1,84 @@
+# ============================================================
+# Module 01 - Kafka Fundamentals
+# Spring Boot + Kafka Configuration
+# ============================================================
+
+server:
+  # Run on port 8081 to avoid conflict with Kafka UI on 8080
+  port: 8081
+
+spring:
+  application:
+    # Application name -- appears in logs and monitoring tools
+    name: kafka-fundamentals
+
+  kafka:
+    # ----------------------------------------------------------
+    # Bootstrap Servers
+    # ----------------------------------------------------------
+    # Comma-separated list of Kafka broker addresses.
+    # The client connects to these brokers first to discover
+    # the full cluster topology (all brokers, topics, partitions).
+    # You only need to list a few brokers -- not all of them.
+    # The client will discover the rest automatically.
+    bootstrap-servers: localhost:9092
+
+    # ----------------------------------------------------------
+    # Producer Configuration
+    # ----------------------------------------------------------
+    producer:
+      # How the message KEY is converted to bytes for transmission.
+      # StringSerializer: converts String keys to UTF-8 bytes.
+      # Other options: IntegerSerializer, LongSerializer, ByteArraySerializer,
+      #                or custom serializers (e.g., JsonSerializer for objects).
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # How the message VALUE (payload) is converted to bytes.
+      # For this module, we use simple strings.
+      # In later modules, we will use JsonSerializer and AvroSerializer.
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      # acks: Controls the durability guarantee for produced messages.
+      #   "0"   = Don't wait for any acknowledgment (fastest, risk of loss)
+      #   "1"   = Wait for the leader broker to acknowledge (default, balanced)
+      #   "all" = Wait for ALL in-sync replicas to acknowledge (safest, slowest)
+      # For learning purposes, we use the default ("1").
+      # In production with replication, use "all".
+      # acks: 1
+
+    # ----------------------------------------------------------
+    # Consumer Configuration
+    # ----------------------------------------------------------
+    consumer:
+      # Consumer Group ID
+      # All consumers with the same group-id cooperate to consume
+      # from the subscribed topics. Kafka distributes partitions
+      # among consumers in the same group for load balancing.
+      group-id: fundamentals-group
+
+      # How the message KEY bytes are converted back to objects.
+      # Must match the producer's key-serializer.
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # How the message VALUE bytes are converted back to objects.
+      # Must match the producer's value-serializer.
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # What to do when there is no initial offset (first time this
+      # consumer group reads from the topic):
+      #   "earliest" = Start from the very first message in the topic
+      #   "latest"   = Only read NEW messages (produced after consumer starts)
+      #   "none"     = Throw an exception if no offset is found
+      # We use "earliest" so we don't miss any messages during learning.
+      auto-offset-reset: earliest
+
+# ============================================================
+# Logging Configuration
+# ============================================================
+logging:
+  level:
+    # Show our application logs at INFO level
+    com.kafka.fundamentals: INFO
+    # Reduce noisy Kafka client logs (change to DEBUG for troubleshooting)
+    org.apache.kafka: WARN
+    org.springframework.kafka: INFO

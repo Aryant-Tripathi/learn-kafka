@@ -1,0 +1,79 @@
+spring:
+  application:
+    name: module-06-advanced-consumers
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    # -------------------------------------------------------
+    # Consumer configuration
+    # -------------------------------------------------------
+    consumer:
+      group-id: advanced-consumers-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      # Start from earliest offset for new consumer groups
+      auto-offset-reset: earliest
+
+      # Disable auto-commit: we commit manually for precise control
+      # This is essential for exactly-once patterns and error handling
+      enable-auto-commit: false
+
+      properties:
+        # Only read committed transactional messages
+        # Consumers will not see messages from open or aborted transactions
+        isolation.level: read_committed
+
+        # Max records returned per poll(). Lower = more frequent commits, higher = better throughput
+        max.poll.records: 100
+
+        # Max time between poll() calls before the consumer is kicked from the group.
+        # Must be large enough to handle retries and backpressure pauses.
+        max.poll.interval.ms: 300000
+
+        # Heartbeat interval. Should be 1/3 of session.timeout.ms
+        heartbeat.interval.ms: 3000
+
+        # Time before a consumer is considered dead
+        session.timeout.ms: 10000
+
+    # -------------------------------------------------------
+    # Producer configuration (used for DLT publishing and retry topics)
+    # -------------------------------------------------------
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+
+    # -------------------------------------------------------
+    # Listener configuration
+    # -------------------------------------------------------
+    listener:
+      # Manual acknowledgment mode: consumer code calls ack.acknowledge()
+      # Options: RECORD, BATCH, TIME, COUNT, COUNT_TIME, MANUAL, MANUAL_IMMEDIATE
+      ack-mode: manual_immediate
+
+      # Number of concurrent consumer threads
+      concurrency: 3
+
+      # Set to "batch" to receive List<ConsumerRecord> instead of single records
+      type: single
+
+server:
+  port: 8086
+
+# -------------------------------------------------------
+# Custom properties
+# -------------------------------------------------------
+kafka:
+  topics:
+    retryable-orders: retryable-orders
+    seek-demo: seek-demo-topic
+    manual-assign: manual-assign-topic
+  retry:
+    max-attempts: 4
+    initial-interval-ms: 1000
+    multiplier: 2.0
+    max-interval-ms: 10000
